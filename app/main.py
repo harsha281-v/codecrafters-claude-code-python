@@ -1,6 +1,7 @@
 import argparse
 import os
 import json
+import subprocess
 
 from openai import OpenAI
 
@@ -63,6 +64,23 @@ def main():
                     }
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    }
+                }
+            }
         }
     ]
 
@@ -79,10 +97,10 @@ def main():
 
         message = chat.choices[0].message
 
-        # Store assistant response in conversation history
+        # Save assistant response
         messages.append(message.model_dump(exclude_none=True))
 
-        # Stop when the model gives its final response
+        # Stop when there are no more tool calls
         if not message.tool_calls:
             if message.content:
                 print(message.content, end="")
@@ -103,21 +121,39 @@ def main():
                 file_path = arguments["file_path"]
                 content = arguments["content"]
 
-                # Create parent directories if necessary
                 directory = os.path.dirname(file_path)
                 if directory:
                     os.makedirs(directory, exist_ok=True)
 
-                # Create or overwrite the file
                 with open(file_path, "w") as f:
                     f.write(content)
 
                 result = f"Successfully wrote to {file_path}"
 
+            elif function_name == "Bash":
+                command = arguments["command"]
+
+                try:
+                    process = subprocess.run(
+                        command,
+                        shell=True,
+                        capture_output=True,
+                        text=True,
+                        cwd=os.getcwd()
+                    )
+
+                    result = process.stdout + process.stderr
+
+                    if process.returncode != 0 and not result:
+                        result = f"Command failed with exit code {process.returncode}"
+
+                except Exception as e:
+                    result = f"Error executing command: {str(e)}"
+
             else:
                 raise RuntimeError(f"Unknown tool: {function_name}")
 
-            # Send tool execution result back to the model
+            # Send tool result back to the LLM
             messages.append({
                 "role": "tool",
                 "tool_call_id": tc.id,
