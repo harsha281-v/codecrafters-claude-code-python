@@ -19,7 +19,8 @@ def main():
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
     chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
+        model="nvidia/nemotron-3-ultra-550b-a55b:free",
+        max_tokens=1024,
         messages=[{"role": "user", "content": args.p}],
         tools=[{
                 "type": "function",
@@ -43,13 +44,13 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
-
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-
-    # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
-
+    if chat.choices[0].message.content:
+        print(chat.choices[0].message.content)
+    for tc in chat.choices[0].message.tool_calls or []:
+        args = json.loads(tc.function.arguments)
+        if tc.function.name == "Read":
+            with open(args["file_path"]) as f:
+                print(f.read())     
 
 if __name__ == "__main__":
     main()

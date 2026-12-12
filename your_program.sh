@@ -1,4 +1,4 @@
-1#!/bin/sh
+#!/bin/sh
 #
 # Use this script to run your program LOCALLY.
 #
