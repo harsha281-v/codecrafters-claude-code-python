@@ -2,7 +2,7 @@
 import argparse
 import os
 import json
-
+import sys
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -25,8 +25,7 @@ def main():
     )
 
     chat = client.chat.completions.create(
-        model="nvidia/nemotron-3-ultra-550b-a55b:free",
-        max_tokens=1024,
+        model="anthropic/claude-haiku-4.5",
         messages=[
             {"role": "user", "content": args.p}
         ],
